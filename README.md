@@ -18,7 +18,6 @@
 
 <br/><br/>
 
-<!-- ضع لقطة شاشة للعبة هنا / Add a gameplay screenshot here -->
 <img src="screenshots/gameplay.png" alt="Gameplay — cockpit view and world map" width="90%"/>
 
 </div>
