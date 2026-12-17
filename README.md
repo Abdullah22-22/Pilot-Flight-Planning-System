@@ -119,7 +119,8 @@ flowchart LR
 ## Project structure
 
 ```
-backend/
+
+api/
 ├── app.py                    # Flask app, CORS, blueprint registration
 ├── db.py                     # MySQL connection helper
 ├── routes/
