@@ -1,277 +1,188 @@
 <div align="center">
-
+ 
 # ✈️ Pilot Flight Planning System
-
-**A browser-based flight simulation game where you plan a route between real airports, manage fuel, and land the plane — either by autopilot or by hand.**
-
-<a href="https://pilot-flight-planning-system.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-000000?style=for-the-badge&logo=vercel&logoColor=white"/></a>
-<a href="https://pilot-flight-planning-system.onrender.com"><img src="https://img.shields.io/badge/API-46E3B7?style=for-the-badge&logo=render&logoColor=black"/></a>
-
-<br/>
-
-<img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white"/>
-<img src="https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white"/>
-<img src="https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white"/>
-<img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black"/>
-<img src="https://img.shields.io/badge/SVG-FFB13B?style=flat-square&logo=svg&logoColor=black"/>
-<img src="https://img.shields.io/badge/No%20Frontend%20Framework-333333?style=flat-square"/>
-
-<br/><br/>
-
-<img src="screenshots/gameplay.png" alt="Gameplay — cockpit view and world map" width="90%"/>
-
+ 
+**Plan a flight between real airports, manage the fuel, and land the plane — by autopilot or by hand.**
+ 
+[![Tests](https://github.com/Abdullah22-22/Pilot-Flight-Planning-System/actions/workflows/tests.yml/badge.svg)](https://github.com/Abdullah22-22/Pilot-Flight-Planning-System/actions/workflows/tests.yml)
+ 
+[**Live demo**](https://pilot-flight-planning-system.vercel.app) · [**API**](https://pilot-flight-planning-system.onrender.com)
+ 
+Python · Flask · SQLite · JavaScript · SVG · pytest
+ 
+<img src="screenshots/gameplay.png" alt="Flight from Helsinki to Singapore" width="90%"/>
+ 
 </div>
-
+ 
+> **🎮 Manual control is limited on purpose.** With free control, a player could fly the wrong way, run out of fuel and lose the plane. So every arrow key moves the plane forward to the next airport. Left and right only turn it 5° from the course.
+ 
+This project is part of my **Private Jet** project.
+ 
 ---
-
+ 
+## What it does
+ 
+Pick a departure airport and a destination. The backend checks if the jet can make the trip and adds refuelling stops when the distance is too long. Then you fly it leg by leg on a world map.
+ 
+- 🌍 **Real data** — 5,285 large and medium airports from OurAirports
+- 🧭 **Route planning** — shortest path over the globe, with up to two refuelling stops
+- ⛽ **Real fuel rules** — a 30% reserve is always kept, and unsafe trips are denied
+- 🤖 **Autopilot** — a background loop flies the plane every second
+- 🎮 **Manual mode** — fly with the arrow keys
+- 🧪 **Tested** — 50 tests run on every push
+ 
 ## Screenshots
-
-<div align="center">
-
-**Country and airport selection** — every country with airports in the database, searchable and filterable by continent.
-
+ 
+**Choose a country and an airport**
+ 
 <img src="screenshots/country-select.png" alt="Country selection screen" width="85%"/>
-
-<br/>
-
-**A planned route** — green is the departure airport, black is an automatically inserted refuelling stop, red is the final destination. The aircraft moves along the orange line in real time.
-
-<img src="screenshots/route-map.png" alt="Planned route with a refuelling stop" width="85%"/>
-
-</div>
-
+ 
+**The planned route** — green is the departure, black dots are refuelling stops, red is the destination. The line is the shortest path over the globe, so it looks curved on a flat map.
+ 
+<img src="screenshots/route-map.png" alt="Route with two refuelling stops" width="85%"/>
+ 
 ---
-
-## What it is
-
-Pick a departure airport and a destination anywhere in the world. The backend plans the route, checks whether your jet can actually make it, and inserts refuelling stops when the distance is too long. Then you fly it — watching the plane cross an SVG world map leg by leg, landing at each stop, refuelling, and taking off again until you arrive.
-
-The interesting part isn't the graphics. It's that **the flight rules are real constraints**: fuel burns per kilometre, a reserve is always held back, and a route is rejected outright if no reachable refuelling airport exists along the way.
-
-## Features
-
-| | |
-|:--|:--|
-| 🌍 **Real airport data** | Countries and airports come from a MySQL database, searchable and filterable by continent. |
-| 🧭 **Automatic route planning** | Great-circle distances, fuel range checks and up to two refuelling stops inserted automatically. |
-| ⛽ **Fuel system** | Fuel burns per kilometre with a 30% safety reserve. Refuelling only happens at large or medium airports. |
-| 🤖 **Autopilot mode** | A background game loop moves the plane toward its target every tick. |
-| 🎮 **Manual mode** | Take the controls with the arrow keys — forward, bank left, bank right. |
-| 🛬 **Landing decisions** | The plane arms for landing within 50 km of the target; you decide when to touch down. |
-| 🗺️ **Live SVG map** | Route, stops, destination and aircraft position are rendered and updated in real time. |
-
----
-
+ 
 ## How it works
-
+ 
 ```mermaid
 flowchart LR
-    UI["🖥️ Browser<br/>Vanilla JS + SVG map"]
-    API["🚪 Flask REST API"]
-    GS["🎮 Game Service"]
-    PS["🧭 Route Planner"]
-    CS["🕹️ Control Service<br/>AI / Manual"]
-    LOOP["🔄 Game Loop<br/>1s tick"]
-    DB[("🐬 MySQL<br/>airports · countries")]
-
-    UI -->|polls status| API
-    API --> GS
-    GS --> PS
-    GS --> CS
-    LOOP --> CS
-    CS --> GS
-    PS --> DB
-    API --> DB
+    UI["Browser<br/>JavaScript + SVG map"] --> API["Flask REST API"]
+    API --> GS["Game service"]
+    GS --> PS["Route planner"]
+    LOOP["Game loop<br/>every 1 s"] --> CS["Control service<br/>AI / Manual"]
+    API --> CS
+    CS --> GAME["Game state"]
+    GS --> GAME
+    PS --> DB[("SQLite<br/>airports")]
 ```
-
-**The flight loop, step by step:**
-
-1. **Select** a departure and a destination airport in the browser.
-2. **Plan** — the backend computes the great-circle distance and decides whether the jet can fly it directly.
-3. **Refuel stops** — if the leg is too long, it searches for a large or medium airport that is both reachable and closer to the destination, and inserts it into the plan.
-4. **Fly** — in AI mode a background thread advances the plane every second; in manual mode each arrow key press moves it one step.
-5. **Land** — within 50 km of the target the plane arms for landing and the Land button appears.
-6. **Repeat** — refuel, take off for the next leg, until the final destination is reached.
-
-### Flight model
-
-| Parameter | Value |
+ 
+| Rule | Value |
 |:--|:--|
-| Max fuel | 10,000 units |
-| Fuel burn | 2 units / km → **5,000 km** absolute range |
-| Safety reserve | 30% of tank |
-| Max direct leg | ~2,100 km before a stop is required |
-| Max legs per trip | 3 |
-| Landing arm radius | 50 km |
-| Autopilot speed | 100 km per tick (1 s) |
-
+| Full tank | 10,000 units |
+| Fuel burn | 2 units per km |
+| Reserve | 30% (3,000 units) |
+| Longest leg | 3,500 km = (10,000 − 3,000) ÷ 2 |
+| Legs per trip | 3 at most |
+| Landing distance | 50 km from the airport |
+| Autopilot speed | 100 km per second |
+| Manual speed | 5 km per key press |
+ 
+### Controls
+ 
+Press **Manual** first, then use the arrow keys.
+ 
+| Key | Action |
+|:--|:--|
+| `↑` | Fly forward to the next airport |
+| `←` | Fly forward, 5° to the left |
+| `→` | Fly forward, 5° to the right |
+ 
 ---
-
-## Tech Stack
-
-**Backend** — Python · Flask · Flask-CORS · MySQL Connector · Gunicorn
-**Frontend** — Vanilla JavaScript (ES modules) · SVG · CSS — no framework, no build step
-**Database** — MySQL (airport and country tables)
-**Deployment** — Render (API) · Vercel (client)
-
----
-
-## Project structure
-
-```
-
-api/
-├── app.py                    # Flask app, CORS, blueprint registration
-├── db.py                     # MySQL connection helper
-├── routes/
-│   ├── game_routes.py        # /game/... endpoints
-│   └── Location_Routes.py    # /locations/... endpoints
-├── services/
-│   ├── game_service.py       # Game lifecycle: start, takeoff, land, status
-│   ├── plane_service.py      # Route planner with refuel logic
-│   ├── airport_service.py    # Airport lookup and refuel-stop selection
-│   ├── control_service.py    # AI and manual movement decisions
-│   ├── location_service.py   # Countries and airports by country
-│   ├── game_loop.py          # Background thread, 1s tick
-│   └── sql.py                # All SQL queries
-├── game/
-│   ├── game.py               # Core game state machine
-│   ├── game_manager.py       # In-memory registry of active games
-│   ├── plane.py              # Position, fuel, takeoff/landing
-│   ├── airport.py            # Airport entity
-│   └── pilot.py              # Pilot entity
-└── utils/
-    └── helpers.py            # Haversine distance
-
-client/
-├── index.html                # Map and cockpit view
-├── location.html             # Country and airport selection
-├── css/
-└── js/
-    ├── api/                  # Fetch wrappers
-    ├── core/                 # Polling loop, trip completion
-    ├── map/                  # Projection, rendering, controller
-    └── ui/                   # Control panel, keyboard controls
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.10+
-- MySQL with an `airport` and `country` table (the [OurAirports](https://ourairports.com/data/) dataset works directly)
-
-### Backend
-
+ 
+## Run it locally
+ 
+You need Python 3.10+. There is no database to install: the data is in `api/data/airports.db`.
+ 
+**1. Start the API**
+ 
 ```bash
 git clone https://github.com/Abdullah22-22/Pilot-Flight-Planning-System.git
-cd Pilot-Flight-Planning-System
-
+cd Pilot-Flight-Planning-System/api
+ 
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
-
+ 
 pip install -r requirements.txt
-```
-
-Create a `.env` file in the project root:
-
-```env
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=your_user
-DB_PASSWORD=your_password
-DB_NAME=flight_game
-```
-
-Then run:
-
-```bash
 python app.py
 ```
-
-The API starts on `http://127.0.0.1:5000`.
-
-### Frontend
-
-In `client/js/api/baseApi.js`, point `BASE_URL` at your local API:
-
+ 
+**2. Point the client at your local API** in `client/js/api/baseApi.js`
+ 
 ```js
 const BASE_URL = "http://127.0.0.1:5000";
 ```
-
-Then serve the `client` folder with any static server — for example the **Live Server** extension in VS Code — and open `location.html`.
-
----
-
-## API Reference
-
-### Locations
-
-| Method | Endpoint | Description |
-|:--|:--|:--|
-| `GET` | `/locations/countries` | All countries that have airports |
-| `GET` | `/locations/airports/<country_code>` | Airports in a country, largest first |
-
-### Game
-
-| Method | Endpoint | Description |
-|:--|:--|:--|
-| `POST` | `/game/<pilot_id>/start` | Start a session at a departure airport |
-| `POST` | `/game/<pilot_id>/preview` | Plan a route without taking off |
-| `POST` | `/game/<pilot_id>/takeoff` | Initial takeoff, or takeoff for the next leg |
-| `POST` | `/game/<pilot_id>/land` | Land at the current target |
-| `GET` | `/game/<pilot_id>/status` | Full game state for the UI |
-| `GET` | `/game/<pilot_id>/route` | Route coordinates for the map |
-| `POST` | `/game/<pilot_id>/mode/ai` | Switch to autopilot |
-| `POST` | `/game/<pilot_id>/mode/manual` | Switch to manual control |
-| `POST` | `/game/<pilot_id>/manual/move` | Move one step (`FORWARD` / `LEFT` / `RIGHT`) |
-| `DELETE` | `/game/<pilot_id>` | End the session |
-
-<details>
-<summary><b>Example — starting a game</b></summary>
-
-```http
-POST /game/1/start
-Content-Type: application/json
-
-{
-  "pilot_name": "Abdullah",
-  "plane_id": "JET-001",
-  "airport_code": "EFHK"
-}
+ 
+**3. Start the client** in a second terminal, from the project folder
+ 
+```bash
+cd client
+python -m http.server 5500
 ```
-
-</details>
-
+ 
+Open `http://127.0.0.1:5500/location.html`.
+ 
+## Run the tests
+ 
+```bash
+cd api
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest --cov=services --cov=game --cov=utils
+```
+ 
+50 tests, 83% coverage of the game logic.
+ 
+### What testing found
+ 
+The first planner test failed, and it was right to fail. The planner compared **fuel units** with **kilometres**, so it approved legs of 4,200 km that used part of the reserve. It now converts fuel to kilometres first, and the longest leg is 3,500 km.
+ 
+The tests also covered flights across the 180° line. Before the fix, they went the long way around the world and ran out of fuel.
+ 
 ---
-
-## Controls
-
-| Key | Action |
-|:--|:--|
-| `↑` | Fly forward |
-| `←` | Bank left |
-| `→` | Bank right |
-
-Manual mode must be enabled first — arrow keys are ignored while the autopilot is flying.
-
+ 
+## Design decisions
+ 
+- **SQLite, not a database server.** The airport data is small and never changes during a game, so one read-only file is enough.
+- **The planner receives its airport search as a parameter.** Tests can pass in a simple function instead of a database.
+- **One error handler.** The game raises clear error types, and `app.py` turns them into JSON in one place.
+- **The game loop starts with the first request.** With `gunicorn --preload`, a thread started at import is lost, and the autopilot never moved.
+ 
+**Known limits:** games are kept in memory, so a server restart ends them. Some long routes over the ocean are denied because a trip has at most three legs.
+ 
 ---
-
-## What I learned building this
-
-- Modelling a **state machine** (parked → flying → arming → landed → refuelled → next leg) so that no invalid transition is reachable from the API.
-- Keeping domain logic in plain Python classes and out of the Flask layer, so the rules can be reasoned about on their own.
-- Running a **background thread** alongside a Flask app without letting one bad tick take the whole loop down.
-- Working with **geospatial data** — the haversine formula, equirectangular projection onto an SVG viewBox, and why a straight line on a flat map isn't a straight line in the air.
-
+ 
+## API
+ 
+| Method | Endpoint | Description |
+|:--|:--|:--|
+| `GET` | `/locations/countries` | Countries that have airports |
+| `GET` | `/locations/airports/<country_code>` | Airports in a country |
+| `POST` | `/game/<pilot_id>/start` | Start a game |
+| `POST` | `/game/<pilot_id>/preview` | Plan a route without taking off |
+| `POST` | `/game/<pilot_id>/takeoff` | Take off |
+| `POST` | `/game/<pilot_id>/land` | Land |
+| `GET` | `/game/<pilot_id>/status` | Game state |
+| `GET` | `/game/<pilot_id>/route` | Route points for the map |
+| `POST` | `/game/<pilot_id>/mode/ai` | Switch to autopilot |
+| `POST` | `/game/<pilot_id>/mode/manual` | Switch to manual |
+| `POST` | `/game/<pilot_id>/manual/move` | Move one step |
+| `DELETE` | `/game/<pilot_id>` | End the game |
+ 
+Errors return `{ "error": "..." }` with `400` (bad request or denied flight), `404` (not found) or `409` (not allowed in the current state).
+ 
+## Project structure
+ 
+```
+api/
+├── app.py         # Flask app and error handler
+├── routes/        # Endpoints
+├── services/      # Route planner, controls, game loop, SQL
+├── game/          # Game, plane, pilot, airport
+├── utils/         # Distance maths and error types
+├── data/          # airports.db
+├── scripts/       # Rebuilds airports.db from OurAirports
+└── tests/         # 50 tests
+ 
+client/
+├── location.html  # Country and airport selection
+├── index.html     # Map and cockpit
+├── css/
+└── js/
+```
+ 
 ---
-
-<div align="center">
-
-**Built by [Abdullah Al-Tameemi](https://github.com/Abdullah22-22)** · Software Engineering student @ Metropolia UAS, Helsinki
-
-<a href="https://pilot-flight-planning-system.vercel.app"><img src="https://img.shields.io/badge/Try%20it%20out-000000?style=for-the-badge&logo=vercel&logoColor=white"/></a>
-
-</div>
+ 
+Airport data: [OurAirports](https://ourairports.com/data/)
+ 
+Built by [Abdullah Al-Tameemi](https://github.com/Abdullah22-22), Software Engineering student at Metropolia UAS, Helsinki
+ 
