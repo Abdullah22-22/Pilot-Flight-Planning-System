@@ -160,7 +160,7 @@ Errors return `{ "error": "..." }` with `400` (bad request or denied flight), `4
 
 ## Background
 
-This is the flight-planning part of Private Jet, a larger personal project I'm still building: customers book a private jet and a pilot accepts the request. I took this part out and finished it on its own, with tests, CI and a live demo.
+This is the flight-planning part of Private Jet, a larger personal project: customers book a private jet and a pilot accepts the request. That project is on hold, so I took the flight planning out and finished it on its own, with tests, CI and a live demo.
 
 ## Project structure
 
