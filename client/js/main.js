@@ -1,13 +1,12 @@
-import { startGame, previewRoute } from "./api/gameApi.js";
+import { startGame, previewRoute, endGame } from "./api/gameApi.js";
 import { startGameLoop } from "./core/gameLoop.js";
+import { PILOT_ID } from "./core/pilotId.js";
 import { initMapAfterTakeoff } from "./map/mapController.js";
 import { initControlModeButtons } from "./ui/controls.js";
 
 // =========================
 // CONFIG
 // =========================
-const PILOT_ID = 1;
-
 const DEFAULT_GAME = {
   pilot_name: "Abdullah",
   plane_id: "JET-001",
@@ -33,7 +32,7 @@ const destinationAirport = JSON.parse(
 if (departureAirport && destinationAirport) {
   startGameAuto();
 } else {
-  window.location.href = "./location.html";
+  window.location.href = "/location.html";
 }
 
 // =========================
@@ -45,10 +44,23 @@ async function startGameAuto() {
 
   // start game at departure airport
   DEFAULT_GAME.airport_code = departureAirport.ident;
-  await startGame(PILOT_ID, DEFAULT_GAME);
 
-  // preview route (draw line on map)
-  await previewRoute(PILOT_ID, destinationAirport.ident);
+  try {
+    await startGame(PILOT_ID, DEFAULT_GAME);
+
+    // preview route (draw line on map)
+    await previewRoute(PILOT_ID, destinationAirport.ident);
+  } catch (err) {
+    alert(`Could not start this flight.\n\n${err.message}`);
+
+    // remove the unused game; ignore the error if it was never created
+    await endGame(PILOT_ID).catch(() => {});
+
+    sessionStorage.removeItem("departureAirport");
+    sessionStorage.removeItem("destinationAirport");
+    window.location.href = "/location.html";
+    return;
+  }
 
   // store destination (used later for takeoff)
   sessionStorage.setItem(

@@ -1,8 +1,6 @@
 import { enableManual, enableAI } from "../api/gameApi.js";
 import { enableKeyboard, disableKeyboard } from "./keyboardControls.js";
-
-const PILOT_ID = 1;
-
+import { PILOT_ID } from "../core/pilotId.js";
 
 // =========================
 // CONTROL MODE UI
@@ -49,3 +47,4 @@ export function initControlModeButtons() {
     disableKeyboard();
   };
 }
+

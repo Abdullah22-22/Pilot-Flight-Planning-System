@@ -33,6 +33,5 @@ export async function handleTripCompletion(trip, pilotId) {
   sessionStorage.removeItem("destinationAirport");
   sessionStorage.removeItem("pendingDestination");
 
-  window.location.href = "../html/location.html";
-     window.location.href = "/client/location.html";
+  window.location.href = "/location.html";
 }
