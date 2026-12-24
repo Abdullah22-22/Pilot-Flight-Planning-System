@@ -34,10 +34,12 @@ def home():
 app.register_blueprint(game_bp)
 app.register_blueprint(location_bp)
 
+# Start here, not under __main__, so it also runs with gunicorn
+start_game_loop()
+
 if __name__ == "__main__":
-    start_game_loop()
     app.run(
-        host="0.0.0.0",
+        host="127.0.0.1",
         port=5000,
         debug=True,
         use_reloader=False

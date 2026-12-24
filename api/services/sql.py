@@ -1,51 +1,28 @@
+from functools import lru_cache
+
 from db import get_cursor
 
 
 # =========================
-# INSERT PILOT
+# QUERY HELPER
+# Run a query and always close the connection
 # =========================
-def insert_pilot(name, password_hash):
+def _fetch_all(query, params=()):
     conn, cursor = get_cursor()
     try:
-        cursor.execute(
-            """
-            INSERT INTO pilot (name, password_hash)
-            VALUES (%s, %s)
-            """,
-            (name, password_hash)
-        )
-        conn.commit()
+        cursor.execute(query, params)
+        return cursor.fetchall()
     finally:
         conn.close()
 
 
 # =========================
-# GET PILOT BY NAME
-# =========================
-def get_pilot_by_name(name):
-    conn, cursor = get_cursor()
-
-    cursor.execute(
-        """
-        SELECT id, name, password_hash
-        FROM pilot
-        WHERE name = %s
-        """,
-        (name,)
-    )
-
-    pilot = cursor.fetchone()
-    conn.close()
-    return pilot
-
-
-# =========================
 # FETCH REFUEL AIRPORTS
+# Cached: airports never change while the server runs
 # =========================
+@lru_cache(maxsize=1)
 def fetch_refuel_airports():
-    conn, cursor = get_cursor()
-
-    cursor.execute("""
+    return _fetch_all("""
         SELECT
             ident,
             name,
@@ -56,45 +33,38 @@ def fetch_refuel_airports():
         WHERE type IN ('large_airport', 'medium_airport')
     """)
 
-    airports = cursor.fetchall()
-    conn.close()
-    return airports
-
 
 # =========================
 # FETCH AIRPORT BY CODE
+# An exact ident match wins over gps_code and iata_code
 # =========================
 def fetch_airport_by_code(code: str):
-    conn, cursor = get_cursor()
     code = code.upper()
 
-    cursor.execute("""
+    rows = _fetch_all("""
         SELECT
-            airport.ident,
-            airport.name,
-            airport.type,
-            airport.latitude_deg,
-            airport.longitude_deg
+            ident,
+            name,
+            type,
+            latitude_deg,
+            longitude_deg
         FROM airport
         WHERE
-            airport.ident = %s
-            OR airport.gps_code = %s
-            OR airport.iata_code = %s
+            ident = ?
+            OR gps_code = ?
+            OR iata_code = ?
+        ORDER BY ident = ? DESC
         LIMIT 1
-    """, (code, code, code))
+    """, (code, code, code, code))
 
-    row = cursor.fetchone()
-    conn.close()
-    return row
+    return rows[0] if rows else None
 
 
 # =========================
 # FETCH COUNTRIES (JOIN airport + country)
 # =========================
 def fetch_countries():
-    conn, cursor = get_cursor()
-
-    cursor.execute("""
+    return _fetch_all("""
         SELECT DISTINCT
             c.iso_country AS code,
             c.name,
@@ -103,24 +73,16 @@ def fetch_countries():
         FROM airport a
         JOIN country c
             ON a.iso_country = c.iso_country
-        WHERE a.iso_country IS NOT NULL
         ORDER BY c.name
     """)
-
-    countries = cursor.fetchall()
-    conn.close()
-    return countries
-
 
 
 # =========================
 # FETCH AIRPORTS BY COUNTRY
+# Largest airports first
 # =========================
 def fetch_airports_by_country(country_code: str):
-    conn, cursor = get_cursor()
-    country_code = country_code.upper()
-
-    cursor.execute("""
+    return _fetch_all("""
         SELECT
             ident,
             name,
@@ -128,7 +90,7 @@ def fetch_airports_by_country(country_code: str):
             latitude_deg,
             longitude_deg
         FROM airport
-        WHERE iso_country = %s
+        WHERE iso_country = ?
         ORDER BY
             CASE
                 WHEN type = 'large_airport' THEN 1
@@ -136,8 +98,4 @@ def fetch_airports_by_country(country_code: str):
                 ELSE 3
             END,
             name
-    """, (country_code,))
-
-    airports = cursor.fetchall()
-    conn.close()
-    return airports
+    """, (country_code.upper(),))
