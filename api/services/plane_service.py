@@ -1,13 +1,15 @@
 from utils.helpers import calc_distance
 from services.airport_service import find_refuel_airport
 from game.airport import Airport
+from game.plane import FUEL_PER_KM
 
 
 # =========================
 # FLIGHT ROUTE PLANNER
 # Plan full route with refuel stops if needed
 # =========================
-def plan_route(plane, final_dest, reserve_ratio=0.30, max_legs=3, stop_multiplier=0.5):
+def plan_route(plane, final_dest, reserve_ratio=0.30, max_legs=3,
+               find_refuel=find_refuel_airport):
     # =========================
     # INITIAL VALIDATION
     # =========================
@@ -24,14 +26,9 @@ def plan_route(plane, final_dest, reserve_ratio=0.30, max_legs=3, stop_multiplie
     # =========================
     # FUEL & RANGE CALCULATION
     # =========================
-    # Usable fuel range (keep reserve for safety)
-    usable_range = plane.max_fuel * (1 - reserve_ratio)
-
-    # Long-haul tuning values
-    LONG_HAUL_RATIO = 0.6
-    leg_limit = usable_range * stop_multiplier
-    max_direct_distance = usable_range * LONG_HAUL_RATIO
-
+    # Convert fuel units to km, then keep the reserve for safety
+    max_range_km = plane.max_fuel / FUEL_PER_KM
+    max_leg_km = max_range_km * (1 - reserve_ratio)
     # =========================
     # ROUTE INITIALIZATION
     # =========================
@@ -60,7 +57,7 @@ def plan_route(plane, final_dest, reserve_ratio=0.30, max_legs=3, stop_multiplie
         # DIRECT FLIGHT (SHORT HAUL)
         # =========================
         # Destination is reachable directly
-        if dist_to_dest <= max_direct_distance:
+        if dist_to_dest <= max_leg_km:
             legs.append(dest)
             total_distance += dist_to_dest
 
@@ -75,12 +72,12 @@ def plan_route(plane, final_dest, reserve_ratio=0.30, max_legs=3, stop_multiplie
         # REFUEL REQUIRED (LONG HAUL)
         # =========================
         # Find a refuel airport within safe range
-        refuel = find_refuel_airport(
+        refuel = find_refuel(
             current_lat,
             current_lon,
             dest.latitude,
             dest.longitude,
-            leg_limit
+            max_leg_km
         )
 
         if not refuel:
@@ -114,7 +111,7 @@ def plan_route(plane, final_dest, reserve_ratio=0.30, max_legs=3, stop_multiplie
         # SAFETY CHECK
         # =========================
         # Ensure stop is reachable safely
-        if dist_to_stop > leg_limit:
+        if dist_to_stop > max_leg_km:
             return {
                 "ok": False,
                 "reason": "Cannot reach refuel airport safely",

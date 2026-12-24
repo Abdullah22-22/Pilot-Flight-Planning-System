@@ -8,8 +8,20 @@ from services.sql import fetch_refuel_airports, fetch_airport_by_code
 # Select best refuel stop on the way
 # =========================
 def find_refuel_airport(current_lat, current_lon, dest_lat, dest_lon, max_range):
-    airports = fetch_refuel_airports()
+    # Load airports from the database, then let the pure function decide
+    return choose_refuel_airport(
+        fetch_refuel_airports(),
+        current_lat, current_lon,
+        dest_lat, dest_lon,
+        max_range
+    )
 
+
+# =========================
+# CHOOSE REFUEL AIRPORT
+# Pure function: no database, easy to test
+# =========================
+def choose_refuel_airport(airports, current_lat, current_lon, dest_lat, dest_lon, max_range):
     best = None
     best_dist = None
 
