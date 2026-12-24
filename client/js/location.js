@@ -92,6 +92,11 @@ function renderAirports(country, airports) {
   document.getElementById("airportTitle").innerText =
     `Airports in ${country.name}`;
 
+  document.getElementById("selectionModeText").innerText =
+    sessionStorage.getItem("departureAirport")
+      ? "Choose destination airport"
+      : "Choose departure airport";
+
   const grid = document.getElementById("airportGrid");
   grid.innerHTML = "";
 
@@ -125,7 +130,7 @@ function renderAirports(country, airports) {
 
       // window.location.href = "../index.html";
       // window.location.href = "/client/index.html";
-       window.location.href = "/index.html";
+      window.location.href = "/index.html";
     };
 
 
