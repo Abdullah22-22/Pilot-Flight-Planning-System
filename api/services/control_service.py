@@ -1,5 +1,5 @@
 import math
-from utils.helpers import calc_distance
+from utils.helpers import calc_distance, initial_bearing, move_point
 from game.game_manager import game_manager
 
 # =========================
@@ -62,15 +62,24 @@ def ai_next_move(plane):
     if distance <= LAND_RADIUS:
         return None
 
-    dlat = plane.destination.latitude - plane.lat
-    dlon = plane.destination.longitude - plane.lon
-
-    factor = SPEED_KM_PER_TICK / distance
+    # Fly along the shortest path, without going past the destination
+    heading = initial_bearing(
+        plane.lat,
+        plane.lon,
+        plane.destination.latitude,
+        plane.destination.longitude
+    )
+    next_lat, next_lon = move_point(
+        plane.lat,
+        plane.lon,
+        heading,
+        min(SPEED_KM_PER_TICK, distance)
+    )
 
     return {
         "action": "move",
-        "next_lat": plane.lat + dlat * factor,
-        "next_lon": plane.lon + dlon * factor
+        "next_lat": next_lat,
+        "next_lon": next_lon
     }
 
 
@@ -105,9 +114,9 @@ def manual_move(pilot_id, data):
     dest = game.plane.destination
 
     # Base heading toward destination
-    dlat = dest.latitude - cur_lat
-    dlon = dest.longitude - cur_lon
-    base_heading = math.atan2(dlon, dlat)
+    base_heading = initial_bearing(
+        cur_lat, cur_lon, dest.latitude, dest.longitude
+    )
 
     # Apply turn based on input
     if direction == "LEFT":
@@ -120,11 +129,7 @@ def manual_move(pilot_id, data):
         raise Exception("Invalid direction (FORWARD | LEFT | RIGHT)")
 
     # Move forward by fixed step
-    KM_TO_DEG = 1 / 111.0
-    delta_deg = STEP_KM * KM_TO_DEG
-
-    next_lat = cur_lat + delta_deg * math.cos(heading)
-    next_lon = cur_lon + delta_deg * math.sin(heading)
+    next_lat, next_lon = move_point(cur_lat, cur_lon, heading, STEP_KM)
 
     game.handle_command({
         "action": "move",
