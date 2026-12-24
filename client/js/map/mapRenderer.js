@@ -1,6 +1,8 @@
-import { latLonToSvg } from "./mapUtils.js";
-
-const svg = document.getElementById("map");
+import {
+  latLonToSvg,
+  greatCirclePoints,
+  splitAtMapEdge
+} from "./mapUtils.js";
 
 // =========================
 // DRAW AIRPORT
@@ -57,19 +59,29 @@ export function drawPlane(lat, lon, heading = 0) {
 // DRAW ROUTE
 // =========================
 export function drawRoute(route) {
-  if (!route || route.length === 0) return;
+  if (!route || route.length < 2) return;
 
+  // One curved path for each leg of the trip
   const points = route
-    .map(p => {
-      const { x, y } = latLonToSvg(p.lat, p.lon);
-      return `${x},${y}`;
-    })
+    .slice(1)
+    .flatMap((stop, i) => greatCirclePoints(route[i], stop));
+
+  const d = splitAtMapEdge(points)
+    .map(line =>
+      "M" +
+      line
+        .map(p => {
+          const { x, y } = latLonToSvg(p.lat, p.lon);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        })
+        .join(" L")
+    )
     .join(" ");
 
   let line = document.getElementById("route-line");
 
   if (!line) {
-    line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    line = document.createElementNS("http://www.w3.org/2000/svg", "path");
     line.setAttribute("id", "route-line");
     line.setAttribute("fill", "none");
     line.setAttribute("stroke", "orange");
@@ -80,5 +92,5 @@ export function drawRoute(route) {
       .appendChild(line);
   }
 
-  line.setAttribute("points", points);
+  line.setAttribute("d", d);
 }
