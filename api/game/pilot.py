@@ -1,3 +1,6 @@
+from utils.errors import ConflictError
+
+
 # =========================
 # PILOT CLASS
 # Represents a game pilot
@@ -28,7 +31,7 @@ class Pilot:
     # =========================
     def command_takeoff(self, destination_airport):
         if not self.active:
-            raise Exception("Pilot is not active")
+            raise ConflictError("Pilot is not active")
 
         return {
             "action": "takeoff",

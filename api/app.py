@@ -4,6 +4,7 @@ from flask_cors import CORS
 from routes.game_routes import game_bp
 from routes.Location_Routes import location_bp
 from services.game_loop import ensure_game_loop
+from utils.errors import GameError
 
 app = Flask(__name__)
 
@@ -24,12 +25,20 @@ CORS(
     supports_credentials=True
 )
 
+
 @app.route("/")
 def home():
     return {
         "status": "ok",
         "message": "Pilot Flight Planning System API is running"
     }
+
+
+@app.errorhandler(GameError)
+def handle_game_error(error):
+    # One place turns every game error into a JSON response
+    return {"error": str(error)}, error.status_code
+
 
 app.register_blueprint(game_bp)
 app.register_blueprint(location_bp)

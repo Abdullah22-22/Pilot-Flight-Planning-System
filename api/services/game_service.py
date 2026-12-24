@@ -1,9 +1,11 @@
 from game.game import Game
-from services.plane_service import plan_route
 from game.game_manager import game_manager
 from game.pilot import Pilot
 from game.plane import Plane
 from services.airport_service import get_airport_by_code
+from services.control_service import clear_mode
+from services.plane_service import plan_route
+from utils.errors import ConflictError, NotFoundError, ValidationError
 
 
 # =========================
@@ -12,15 +14,15 @@ from services.airport_service import get_airport_by_code
 # =========================
 def start_game(pilot_id, data):
     required = ["pilot_name", "plane_id", "airport_code"]
-    if not data or not all(k in data for k in required):
-        raise Exception("pilot_name, plane_id, airport_code required")
+    if not data or not all(data.get(k) for k in required):
+        raise ValidationError("pilot_name, plane_id, airport_code required")
 
     if game_manager.exists(pilot_id):
-        raise Exception("Game already exists for this pilot")
+        raise ConflictError("Game already exists for this pilot")
 
     airport = get_airport_by_code(data["airport_code"])
     if not airport:
-        raise Exception("Airport not found")
+        raise NotFoundError("Airport not found")
 
     pilot = Pilot(pilot_id, data["pilot_name"])
     plane = Plane(data["plane_id"], airport)
@@ -40,22 +42,23 @@ def preview_plane(pilot_id, data):
     game = game_manager.get(pilot_id)
 
     if not game:
-        raise Exception("Game not found")
-    
-    if not data or "destination_code" not in data:
-        raise Exception("destination_code required")
-    
+        raise NotFoundError("Game not found")
+
+    if not data or not data.get("destination_code"):
+        raise ValidationError("destination_code required")
+
     destination = get_airport_by_code(data["destination_code"])
     if not destination:
-        raise Exception("Destination airport not found")
-    
-    if game.plane.status != "parked":
-        raise Exception("Plane must be parked to preview route")
-    
+        raise NotFoundError("Destination airport not found")
+
+    # A preview during a trip would overwrite the flight plan
+    if game.initial_takeoff_done or game.plane.status != "parked":
+        raise ConflictError("Plane must be parked to preview route")
+
     plan = plan_route(game.plane, destination)
     if not plan["ok"]:
-        raise Exception(f"Flight denied: {plan['reason']}")
-    
+        raise ValidationError(f"Flight denied: {plan['reason']}")
+
     game.flight_plan = plan["legs"]
     game.total_legs = len(game.flight_plan) - 1
     game.current_leg = 0
@@ -72,7 +75,7 @@ def preview_plane(pilot_id, data):
 def takeoff(pilot_id, data=None):
     game = game_manager.get(pilot_id)
     if not game:
-        raise Exception("Game not found")
+        raise NotFoundError("Game not found")
 
     # Takeoff after refuel
     if game.ready_for_takeoff:
@@ -80,12 +83,12 @@ def takeoff(pilot_id, data=None):
         return game, "Takeoff to next leg"
 
     # Initial takeoff
-    if not data or "destination_code" not in data:
-        raise Exception("destination_code required")
+    if not data or not data.get("destination_code"):
+        raise ValidationError("destination_code required")
 
     destination = get_airport_by_code(data["destination_code"])
     if not destination:
-        raise Exception("Destination airport not found")
+        raise NotFoundError("Destination airport not found")
 
     game.handle_command({
         "action": "takeoff",
@@ -96,26 +99,13 @@ def takeoff(pilot_id, data=None):
 
 
 # =========================
-# TICK
-# Advance game logic by one tick
-# =========================
-def tick(pilot_id):
-    game = game_manager.get(pilot_id)
-    if not game:
-        raise Exception("Game not found")
-
-    game.handle_command({"action": "tick"})
-    return game
-
-
-# =========================
 # LAND
 # Execute landing
 # =========================
 def land(pilot_id):
     game = game_manager.get(pilot_id)
     if not game:
-        raise Exception("Game not found")
+        raise NotFoundError("Game not found")
 
     airport = game.land_now()
     return game, airport
@@ -128,7 +118,7 @@ def land(pilot_id):
 def get_status(pilot_id):
     game = game_manager.get(pilot_id)
     if not game:
-        raise Exception("Game not found")
+        raise NotFoundError("Game not found")
 
     return game
 
@@ -140,7 +130,7 @@ def get_status(pilot_id):
 def get_route(pilot_id):
     game = game_manager.get(pilot_id)
     if not game:
-        raise Exception("Game not found")
+        raise NotFoundError("Game not found")
 
     if not game.flight_plan:
         return []
@@ -158,4 +148,6 @@ def get_route(pilot_id):
 def end_game(pilot_id):
     game = game_manager.remove(pilot_id)
     if not game:
-        raise Exception("Game not found")
+        raise NotFoundError("Game not found")
+
+    clear_mode(pilot_id)

@@ -1,6 +1,18 @@
-from flask import jsonify
+class GameError(Exception):
+    # Base class: every game error knows its HTTP status code
+    status_code = 400
 
-def error_response(message, status_code=400):
-    return jsonify({
-        "error": message
-    }), status_code
+
+class ValidationError(GameError):
+    # The request is missing data or asks for something not allowed
+    status_code = 400
+
+
+class NotFoundError(GameError):
+    # The game or airport does not exist
+    status_code = 404
+
+
+class ConflictError(GameError):
+    # The action does not fit the current state, e.g. landing while parked
+    status_code = 409

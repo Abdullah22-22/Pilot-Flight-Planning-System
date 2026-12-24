@@ -23,12 +23,21 @@ def plan_route(plane, final_dest, reserve_ratio=0.30, max_legs=3,
             "legs": []
         }
 
+    if start.code == final_dest.code:
+        return {
+            "ok": False,
+            "reason": "Departure and destination are the same airport",
+            "total_distance": 0,
+            "legs": []
+        }
+
     # =========================
     # FUEL & RANGE CALCULATION
     # =========================
-    # Convert fuel units to km, then keep the reserve for safety
-    max_range_km = plane.max_fuel / FUEL_PER_KM
-    max_leg_km = max_range_km * (1 - reserve_ratio)
+    # Keep the reserve for safety, then convert the rest of the fuel to km
+    reserve = plane.max_fuel * reserve_ratio
+    max_leg_km = (plane.fuel - reserve) / FUEL_PER_KM
+
     # =========================
     # ROUTE INITIALIZATION
     # =========================
@@ -129,6 +138,9 @@ def plan_route(plane, final_dest, reserve_ratio=0.30, max_legs=3,
         # Update current position
         current_lat = stop.latitude
         current_lon = stop.longitude
+
+        # The plane leaves every refuel stop with a full tank
+        max_leg_km = (plane.max_fuel - reserve) / FUEL_PER_KM
 
     # =========================
     # MAX LEGS EXCEEDED

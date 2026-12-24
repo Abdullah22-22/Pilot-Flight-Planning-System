@@ -1,6 +1,8 @@
 import math
-from utils.helpers import calc_distance, initial_bearing, move_point
+
 from game.game_manager import game_manager
+from utils.errors import ConflictError, NotFoundError, ValidationError
+from utils.helpers import calc_distance, initial_bearing, move_point
 
 # =========================
 # CONTROL MODES
@@ -26,8 +28,15 @@ def get_mode(pilot_id: int) -> str:
 def set_mode(pilot_id: int, mode: str) -> None:
     # Set control mode (AI or MANUAL)
     if mode not in (MODE_AI, MODE_MANUAL):
-        raise Exception("Invalid control mode")
+        raise ValidationError("Invalid control mode")
+    if not game_manager.exists(pilot_id):
+        raise NotFoundError("Game not found")
     _control_modes[pilot_id] = mode
+
+
+def clear_mode(pilot_id: int) -> None:
+    # Forget the mode when a game ends
+    _control_modes.pop(pilot_id, None)
 
 
 def set_ai(pilot_id: int) -> None:
@@ -89,19 +98,19 @@ def ai_next_move(plane):
 def manual_move(pilot_id, data):
     game = game_manager.get(pilot_id)
     if not game:
-        raise Exception("Game not found")
+        raise NotFoundError("Game not found")
 
     if get_mode(pilot_id) != MODE_MANUAL:
-        raise Exception("Manual control not enabled")
+        raise ConflictError("Manual control not enabled")
 
     if game.plane.status != "flying":
-        raise Exception("Plane is not flying")
+        raise ConflictError("Plane is not flying")
 
     if not game.plane.destination:
-        raise Exception("No destination set")
+        raise ConflictError("No destination set")
 
     if not data or "direction" not in data:
-        raise Exception("direction required")
+        raise ValidationError("direction required")
 
     direction = data["direction"]  # FORWARD | LEFT | RIGHT
 
@@ -126,7 +135,7 @@ def manual_move(pilot_id, data):
     elif direction == "FORWARD":
         heading = base_heading
     else:
-        raise Exception("Invalid direction (FORWARD | LEFT | RIGHT)")
+        raise ValidationError("Invalid direction (FORWARD | LEFT | RIGHT)")
 
     # Move forward by fixed step
     next_lat, next_lon = move_point(cur_lat, cur_lon, heading, STEP_KM)

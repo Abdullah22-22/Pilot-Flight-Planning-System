@@ -1,3 +1,4 @@
+from utils.errors import ConflictError
 from utils.helpers import calc_distance
 
 # =========================
@@ -5,8 +6,7 @@ from utils.helpers import calc_distance
 # Flight and fuel settings
 # =========================
 LAND_ARM_RADIUS = 50.0   # km
-LAND_RADIUS = 0.3        # km
-FUEL_PER_KM = 2.0        
+FUEL_PER_KM = 2.0        # fuel units
 
 
 # =========================
@@ -37,7 +37,7 @@ class Plane:
     # =========================
     def take_off(self, destination_airport):
         if self.status != "parked":
-            raise Exception("Plane not parked")
+            raise ConflictError("Plane not parked")
 
         self.status = "flying"
         self.destination = destination_airport
@@ -53,15 +53,15 @@ class Plane:
 
         moved_km = calc_distance(
             self.lat,
-            self.lon, 
-            next_lat, 
+            self.lon,
+            next_lat,
             next_lon
         )
-        
+
         fuel_cost = moved_km * FUEL_PER_KM
 
         if self.fuel < fuel_cost:
-            raise Exception("Out of fuel")
+            raise ConflictError("Out of fuel")
 
         self.lat = next_lat
         self.lon = next_lon
@@ -86,7 +86,7 @@ class Plane:
     # =========================
     def land(self):
         if self.status != "flying":
-            raise Exception("Plane not flying")
+            raise ConflictError("Plane not flying")
 
         landed = self.destination
 

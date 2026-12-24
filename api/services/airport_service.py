@@ -23,7 +23,9 @@ def find_refuel_airport(current_lat, current_lon, dest_lat, dest_lon, max_range)
 # =========================
 def choose_refuel_airport(airports, current_lat, current_lon, dest_lat, dest_lon, max_range):
     best = None
-    best_dist = None
+
+    # A stop must bring the plane closer to the destination
+    best_dist = calc_distance(current_lat, current_lon, dest_lat, dest_lon)
 
     for ap in airports:
         # Distance from current position to candidate airport
@@ -41,7 +43,7 @@ def choose_refuel_airport(airports, current_lat, current_lon, dest_lat, dest_lon
         # Airport must be reachable with current fuel range
         if d1 <= max_range:
             # Choose airport that gets closer to destination
-            if best is None or d2 < best_dist:
+            if d2 < best_dist:
                 best = ap
                 best_dist = d2
 

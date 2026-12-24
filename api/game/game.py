@@ -1,4 +1,5 @@
 from services.plane_service import plan_route
+from utils.errors import ConflictError, ValidationError
 
 
 # =========================
@@ -30,7 +31,6 @@ class Game:
         self.trip_route = []
         self.trip_completed = False
 
-
     # =========================
     # GAME LIFECYCLE
     # Start the game session
@@ -45,7 +45,7 @@ class Game:
     # =========================
     def handle_command(self, command):
         if not self.active:
-            raise Exception("Game not active")
+            raise ConflictError("Game not active")
 
         action = command.get("action")
 
@@ -59,7 +59,7 @@ class Game:
             self._handle_move(command)
 
         else:
-            raise Exception("Unknown command")
+            raise ValidationError("Unknown command")
 
     # =========================
     # INITIAL TAKEOFF
@@ -67,16 +67,16 @@ class Game:
     # =========================
     def _handle_takeoff(self, command):
         if self.initial_takeoff_done:
-            raise Exception("Flight already planned")
+            raise ConflictError("Flight already planned")
 
         if self.plane.status != "parked":
-            raise Exception("Plane not parked")
+            raise ConflictError("Plane not parked")
 
         destination = command["destination"]
 
         plan = plan_route(self.plane, destination)
         if not plan["ok"]:
-            raise Exception(f"Flight denied: {plan['reason']}")
+            raise ValidationError(f"Flight denied: {plan['reason']}")
 
         self.flight_plan = plan["legs"]
         self.total_legs = len(self.flight_plan) - 1
@@ -97,10 +97,10 @@ class Game:
     # =========================
     def _handle_takeoff_next(self):
         if not self.ready_for_takeoff:
-            raise Exception("Not ready for takeoff")
+            raise ConflictError("Not ready for takeoff")
 
         if self.plane.status != "parked":
-            raise Exception("Plane not parked")
+            raise ConflictError("Plane not parked")
 
         next_target = self.flight_plan[self.current_leg]
         self.ready_for_takeoff = False
@@ -120,13 +120,12 @@ class Game:
         if self.plane.can_land_at(target):
             self.waiting_for_landing = True
             return
-        
+
         # Otherwise continue flying
         self.plane.apply_movement(
             command["next_lat"],
             command["next_lon"]
         )
-
 
     # =========================
     # CAN LAND
@@ -149,7 +148,7 @@ class Game:
     # =========================
     def land_now(self):
         if not self.can_land():
-            raise Exception("Cannot land now")
+            raise ConflictError("Cannot land now")
 
         landed_airport = self.plane.land()
 

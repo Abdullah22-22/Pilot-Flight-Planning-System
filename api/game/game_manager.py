@@ -1,3 +1,6 @@
+from utils.errors import ConflictError
+
+
 # =========================
 # GAME MANAGER
 # Responsible for managing all active games
@@ -10,7 +13,7 @@ class GameManager:
     def create(self, pilot_id, game):
         # Create a new game for a pilot
         if pilot_id in self._games:
-            raise Exception("Game already exists")
+            raise ConflictError("Game already exists")
         self._games[pilot_id] = game
 
     def get(self, pilot_id):

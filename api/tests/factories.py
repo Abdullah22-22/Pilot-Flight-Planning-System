@@ -2,6 +2,7 @@ from game.airport import Airport
 from game.game import Game
 from game.pilot import Pilot
 from game.plane import Plane
+from services.airport_service import choose_refuel_airport
 from services.control_service import ai_next_move
 
 KM_PER_DEGREE = 111.195  # length of one degree of latitude
@@ -39,3 +40,20 @@ def fly_until_landing(game, max_ticks=100):
         if command:
             game.handle_command(command)
     return False
+
+def make_row(code, lat, lon, airport_type="large_airport"):
+    # An airport as it comes from the database
+    return {
+        "ident": code,
+        "name": f"{code} Airport",
+        "latitude_deg": lat,
+        "longitude_deg": lon,
+        "type": airport_type
+    }
+
+
+def refuel_from(rows):
+    # Fake search: uses the real choice, but only over the given airports
+    def search(lat, lon, dest_lat, dest_lon, max_range):
+        return choose_refuel_airport(rows, lat, lon, dest_lat, dest_lon, max_range)
+    return search

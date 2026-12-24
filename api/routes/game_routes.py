@@ -3,23 +3,23 @@ from services import game_service, control_service
 
 game_bp = Blueprint("game", __name__)
 
+# Errors are handled in one place: see handle_game_error in app.py
+
+
 # =========================
 # START GAME
 # Create and initialize a new game
 # =========================
 @game_bp.route("/game/<int:pilot_id>/start", methods=["POST"])
 def start_game(pilot_id):
-    try:
-        game = game_service.start_game(
-            pilot_id,
-            request.get_json(silent=True)
-        )
-        return jsonify({
-            "message": "Game started",
-            "status": game.status()
-        })
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    game = game_service.start_game(
+        pilot_id,
+        request.get_json(silent=True)
+    )
+    return jsonify({
+        "message": "Game started",
+        "status": game.status()
+    })
 
 
 # =========================
@@ -28,21 +28,18 @@ def start_game(pilot_id):
 # =========================
 @game_bp.route("/game/<int:pilot_id>/preview", methods=["POST"])
 def preview(pilot_id):
-    try:
-        game = game_service.preview_plane(
-            pilot_id,
-            request.get_json(silent=True)
-        )
-        return jsonify({
-            "message": "Route preview ready",
-            "status": game.status(),
-            "route": [
-                {"lat": ap.latitude, "lon": ap.longitude}
-                for ap in game.flight_plan
-            ]
-        })
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    game = game_service.preview_plane(
+        pilot_id,
+        request.get_json(silent=True)
+    )
+    return jsonify({
+        "message": "Route preview ready",
+        "status": game.status(),
+        "route": [
+            {"lat": ap.latitude, "lon": ap.longitude}
+            for ap in game.flight_plan
+        ]
+    })
 
 
 # =========================
@@ -51,17 +48,14 @@ def preview(pilot_id):
 # =========================
 @game_bp.route("/game/<int:pilot_id>/takeoff", methods=["POST"])
 def takeoff(pilot_id):
-    try:
-        game, message = game_service.takeoff(
-            pilot_id,
-            request.get_json(silent=True)
-        )
-        return jsonify({
-            "message": message,
-            "status": game.status()
-        })
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    game, message = game_service.takeoff(
+        pilot_id,
+        request.get_json(silent=True)
+    )
+    return jsonify({
+        "message": message,
+        "status": game.status()
+    })
 
 
 # =========================
@@ -70,15 +64,12 @@ def takeoff(pilot_id):
 # =========================
 @game_bp.route("/game/<int:pilot_id>/land", methods=["POST"])
 def land(pilot_id):
-    try:
-        game, airport = game_service.land(pilot_id)
-        return jsonify({
-            "message": "Landed successfully",
-            "airport": airport.code,
-            "status": game.status()
-        })
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    game, airport = game_service.land(pilot_id)
+    return jsonify({
+        "message": "Landed successfully",
+        "airport": airport.code,
+        "status": game.status()
+    })
 
 
 # =========================
@@ -87,11 +78,8 @@ def land(pilot_id):
 # =========================
 @game_bp.route("/game/<int:pilot_id>/status", methods=["GET"])
 def status(pilot_id):
-    try:
-        game = game_service.get_status(pilot_id)
-        return jsonify({"status": game.status()})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 404
+    game = game_service.get_status(pilot_id)
+    return jsonify({"status": game.status()})
 
 
 # =========================
@@ -100,11 +88,7 @@ def status(pilot_id):
 # =========================
 @game_bp.route("/game/<int:pilot_id>/route", methods=["GET"])
 def route(pilot_id):
-    try:
-        route = game_service.get_route(pilot_id)
-        return jsonify({"route": route})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 404
+    return jsonify({"route": game_service.get_route(pilot_id)})
 
 
 # =========================
@@ -113,20 +97,14 @@ def route(pilot_id):
 # =========================
 @game_bp.route("/game/<int:pilot_id>/mode/manual", methods=["POST"])
 def enable_manual(pilot_id):
-    try:
-        control_service.set_manual(pilot_id)
-        return jsonify({"message": "Manual mode enabled"})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    control_service.set_manual(pilot_id)
+    return jsonify({"message": "Manual mode enabled"})
 
 
 @game_bp.route("/game/<int:pilot_id>/mode/ai", methods=["POST"])
 def enable_ai(pilot_id):
-    try:
-        control_service.set_ai(pilot_id)
-        return jsonify({"message": "AI mode enabled"})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    control_service.set_ai(pilot_id)
+    return jsonify({"message": "AI mode enabled"})
 
 
 # =========================
@@ -135,17 +113,14 @@ def enable_ai(pilot_id):
 # =========================
 @game_bp.route("/game/<int:pilot_id>/manual/move", methods=["POST"])
 def manual_move(pilot_id):
-    try:
-        game = control_service.manual_move(
-            pilot_id,
-            request.get_json(silent=True)
-        )
-        return jsonify({
-            "message": "Manual move executed",
-            "status": game.status()
-        })
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    game = control_service.manual_move(
+        pilot_id,
+        request.get_json(silent=True)
+    )
+    return jsonify({
+        "message": "Manual move executed",
+        "status": game.status()
+    })
 
 
 # =========================
@@ -154,8 +129,5 @@ def manual_move(pilot_id):
 # =========================
 @game_bp.route("/game/<int:pilot_id>", methods=["DELETE"])
 def end_game(pilot_id):
-    try:
-        game_service.end_game(pilot_id)
-        return jsonify({"message": "Game ended successfully"})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 404
+    game_service.end_game(pilot_id)
+    return jsonify({"message": "Game ended successfully"})
