@@ -139,8 +139,7 @@ class Game:
         target = self.flight_plan[self.current_leg]
 
         return (
-            self.waiting_for_landing
-            and self.plane.status == "flying"
+            self.plane.status == "flying"
             and self.plane.can_land_at(target)
         )
 

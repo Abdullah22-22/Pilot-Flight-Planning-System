@@ -10,4 +10,3 @@ def test_direct_leg_keeps_fuel_reserve():
 
     # 4000 km burns 8000 of 10000 fuel, which leaves only 20% (the rule is 30%)
     assert plan["ok"] is False
-    
