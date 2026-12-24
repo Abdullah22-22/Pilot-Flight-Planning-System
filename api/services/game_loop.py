@@ -29,9 +29,19 @@ def _loop():
 
 # =========================
 # START GAME LOOP
-# Launch loop in daemon thread
+# Safe to call many times: starts one thread per process
 # =========================
-def start_game_loop():
-    print("GAME LOOP STARTED")
-    thread = threading.Thread(target=_loop, daemon=True)
-    thread.start()
+_thread = None
+_start_lock = threading.Lock()
+
+
+def ensure_game_loop():
+    global _thread
+
+    with _start_lock:
+        if _thread is not None and _thread.is_alive():
+            return
+
+        _thread = threading.Thread(target=_loop, daemon=True)
+        _thread.start()
+        print("GAME LOOP STARTED", flush=True)

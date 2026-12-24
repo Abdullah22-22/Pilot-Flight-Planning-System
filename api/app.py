@@ -3,7 +3,7 @@ from flask_cors import CORS
 
 from routes.game_routes import game_bp
 from routes.Location_Routes import location_bp
-from services.game_loop import start_game_loop
+from services.game_loop import ensure_game_loop
 
 app = Flask(__name__)
 
@@ -34,8 +34,9 @@ def home():
 app.register_blueprint(game_bp)
 app.register_blueprint(location_bp)
 
-# Start here, not under __main__, so it also runs with gunicorn
-start_game_loop()
+# Start the loop inside the process that serves requests.
+# With "gunicorn --preload" a thread started at import is lost after the fork.
+app.before_request(ensure_game_loop)
 
 if __name__ == "__main__":
     app.run(
